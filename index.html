@@ -30,6 +30,11 @@ textarea{resize:vertical}
 .st input{width:70px;margin:0;text-align:center;font-weight:700;padding:8px}
 footer{position:fixed;left:0;right:0;bottom:0;background:#0f172a;color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));z-index:20}
 .fi{max-width:980px;margin:0 auto}
+/* categories */
+.catbar{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.catbar::-webkit-scrollbar{display:none}
+.catbtn{flex-shrink:0;padding:8px 16px;border-radius:20px;border:1px solid var(--bd);background:var(--cd);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.catbtn.on{background:var(--pr);color:#fff;border-color:var(--pr)}
 /* coupon */
 .coup{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-top:12px}
 .coup .row{display:flex;gap:8px;align-items:center}
@@ -109,6 +114,7 @@ td.w2{white-space:normal;min-width:180px;max-width:260px}
   <div id="top"><b id="hi"></b><button class="btn o" id="out" style="padding:7px 12px;font-size:13px">Logout</button></div>
   <div id="dv" class="cd" style="margin-bottom:12px;border-color:var(--ok);font-size:16px"></div>
   <div id="msg"></div>
+  <div class="catbar" id="catBar" hidden></div>
   <div id="grid"></div>
   <div id="mo" class="cd" hidden style="margin-top:14px"></div>
   <div id="coupDiv" class="coup" hidden>
@@ -149,11 +155,13 @@ td.w2{white-space:normal;min-width:180px;max-width:260px}
     <button data-tab="sum">📊 Summary</button>
     <button data-tab="ord">📋 Orders</button>
     <button data-tab="coup">🎟️ Coupons</button>
+    <button data-tab="cat">📂 Categories</button>
   </div>
   <div id="set" class="apane on"></div>
   <div id="sum" class="apane"></div>
   <div id="ord" class="apane"></div>
   <div id="coup" class="apane"></div>
+  <div id="cat" class="apane"></div>
 </div>
 </div>
 
@@ -174,7 +182,7 @@ const inr=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN');
 const rng=(a,b)=>a===b?inr(a):inr(a)+' - '+inr(b);
 const LS={g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},s(k,v){try{localStorage.setItem(k,v)}catch(e){}},d(k){try{localStorage.removeItem(k)}catch(e){}}};
 
-const API_URL="https://script.google.com/macros/s/AKfycbyvUmWXtwJkZWxNZLofFED84tmJnpM6N9S79yLcgKrukRL_QwGpId7aXJoVN_jP6n0ygA/exec";
+const API_URL="https://script.google.com/macros/s/AKfycbyVGsQbfHD4SlfZwz50EMwFxlrThEUwg0zWrBKauM9TSmfRSH0eOqUTBkNfVDsJYEUPLQ/exec";
 const run=(f,...a)=>{
   if(typeof google!=='undefined'&&google.script&&google.script.run)
     return new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(e=>no(e))[f](...a));
@@ -185,7 +193,7 @@ const run=(f,...a)=>{
     .then(r=>r.text()).then(t=>{let j;try{j=JSON.parse(t)}catch(e){throw new Error('The server did not return valid data. Redeploy Code.gs as a New version.')}if(!j.ok)throw new Error(j.error);return j.data});
 };
 
-let SH,ME,Q={},OFF=0,isNew=false,TOK='',QU={},QT=null,UPIID='',BRAND='Zero Food waste',COUP=null;
+let SH,ME,Q={},OFF=0,isNew=false,TOK='',QU={},QT=null,UPIID='',BRAND='Zero Food waste',COUP=null,ACTIVE_CAT='';
 const closed=()=>!!(SH&&SH.deadline&&Date.now()+OFF>=new Date(SH.deadline).getTime());
 const t12=h=>{if(!h)return '';const a=h.split(':'),H=+a[0];return ((H%12)||12)+':'+a[1]+' '+(H<12?'AM':'PM')};
 const dtm=()=>{if(!SH||!SH.deliveryTime)return '';return t12(SH.deliveryTime)+(SH.deliveryTo?' - '+t12(SH.deliveryTo):'')}
@@ -245,11 +253,26 @@ async function enter(p,tk){
 }
 $('#out').onclick=()=>{LS.s('gp','');LS.s('gt','');location.reload()};
 
+function drawCatBar(){
+  const bar=document.getElementById('catBar');if(!bar)return;
+  const cats=SH.categories||[];
+  if(!cats.length){bar.hidden=true;return}
+  bar.hidden=false;
+  bar.innerHTML='<button class="catbtn'+(ACTIVE_CAT===''?' on':'')+'" data-cat="">🏠 All</button>'+
+    cats.map(c=>'<button class="catbtn'+(ACTIVE_CAT===c.id?' on':'')+'" data-cat="'+c.id+'">'+esc(c.name)+'</button>').join('');
+  bar.querySelectorAll('.catbtn').forEach(b=>b.onclick=()=>{
+    ACTIVE_CAT=b.dataset.cat;drawCatBar();draw();
+  });
+}
+
 function draw(){
   if(!SH||!ME)return;
   $('#hi').textContent='Hi, '+ME.name+' ('+ME.phone+')';
+  drawCatBar();
   $('#dv').innerHTML='🚚 <b>Delivery:</b> <span style="font-weight:800">'+esc(dall())+'</span>';
-  $('#grid').innerHTML=SH.products.length?SH.products.map(p=>
+  $('#grid').innerHTML=(()=>{
+  const prods=(ACTIVE_CAT===''?SH.products:SH.products.filter(p=>p.catId===ACTIVE_CAT));
+  return prods.length?prods.map(p=>
     '<div class="cd"><div class="im">'+(p.img?'<img src="'+esc(p.img)+'" alt="">':'🛍️')+'</div>'+
     '<div class="pr">'+rng(p.lo,p.hi)+'</div><b>'+esc(p.name)+'</b>'+
     '<div class="st" style="margin-top:8px">'+
@@ -258,7 +281,7 @@ function draw(){
     '<button data-a="i" data-id="'+p.id+'">+</button></div>'+
     (ME.items[p.id]?'<div class="mu" style="margin-top:4px">Placed: '+ME.items[p.id]+' · cannot be reduced</div>':'')+
     '<div class="fq" data-fq="'+p.id+'" style="margin-top:8px;font-size:14px"></div></div>'
-  ).join(''):'<div class="mu">Products will appear here soon.</div>';
+  ).join(''):(ACTIVE_CAT?'<div class="mu">No products in this category yet.</div>':'<div class="mu">Products will appear here soon.</div>')})();
   drawOrder();showCoupDiv();drawPay();
   $('#ad2').innerHTML='<div class="r2" style="border:0"><b>📍 Delivery address</b><button class="btn o" id="ea" style="padding:6px 12px">Edit</button></div>'+
     '<div id="av">'+esc(ME.name)+' · '+esc(ME.phone)+'<br>'+esc(ME.addr).replace(/\n/g,'<br>')+'</div>';
@@ -424,9 +447,9 @@ $('#rf').onclick=()=>{if(touched&&!confirm('Unsaved changes will be lost. Refres
 
 async function load(){
   try{D=await run('adminData',TK)}catch(e){$('#lg').hidden=false;$('#aapp').hidden=true;$('#le').textContent=e.message||e;return}
-  DR={coupons:JSON.parse(JSON.stringify(D.coupons||[])),deadline:D.deadline,deliveryDate:D.deliveryDate,deliveryTime:D.deliveryTime||'',deliveryTo:D.deliveryTo||'',
+  DR={categories:JSON.parse(JSON.stringify(D.categories||[])),coupons:JSON.parse(JSON.stringify(D.coupons||[])),deadline:D.deadline,deliveryDate:D.deliveryDate,deliveryTime:D.deliveryTime||'',deliveryTo:D.deliveryTo||'',
       logo:D.logo||'',care:D.care||'',brandName:D.brandName||'',tagline:D.tagline||'',notes:D.notes||'',
-      upiId:D.upiId||'',deliveryCharge:+(D.deliveryCharge||0),products:JSON.parse(JSON.stringify(D.products))};
+      upiId:D.upiId||'',deliveryCharge:+(D.deliveryCharge||0),products:JSON.parse(JSON.stringify(D.products))};DR.products.forEach(p=>{if(!p.catId)p.catId='';});
   touched=false;
   $('#ch').hidden=true;$('#lg').hidden=true;$('#aapp').hidden=false;
   brand(D.logo,D.brandName);drawSet();drawRest();
@@ -453,7 +476,9 @@ function drawSet(){
   h+='<div class="row"><div><div class="mu">Change admin password (leave blank to keep)</div><input type="password" data-f="apw" placeholder="New password"></div><div><div class="mu">Confirm password</div><input type="password" data-f="apw2" placeholder="Re-enter"></div></div>';
   h+='<div class="row"><div><div class="mu">Logo</div><div class="row" style="margin:0">'+(DR.logo?'<img src="'+esc(DR.logo)+'" alt="" style="height:48px;max-width:160px;object-fit:contain;flex:0 0 auto">':'<span class="mu">No logo yet</span>')+'<input type="file" accept="image/*" data-lg="1">'+(DR.logo?'<button class="btn o" style="padding:6px 10px;font-size:13px" data-x="rl">Remove</button>':'')+'</div></div></div>';
   DR.products.forEach((p,i)=>{
+    var catOpts='<option value="">— No category —</option>'+(DR.categories||[]).map(c=>'<option value="'+c.id+'"'+(p.catId===c.id?' selected':'')+'>'+esc(c.name)+'</option>').join('');
     h+='<div class="ap"><div class="row"><div><div class="mu">Product name</div><input data-f="n" data-i="'+i+'" value="'+esc(p.name)+'" placeholder="Product name"></div><div><div class="mu">Base price ₹</div><input data-f="pr" data-i="'+i+'" type="number" value="'+esc(p.price)+'"></div></div>';
+    h+='<div class="row"><div><div class="mu">Category (optional)</div><select data-f="cat" data-i="'+i+'" style="padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;width:100%">'+catOpts+'</select></div></div>';
     h+='<div class="row">'+(p.img?'<img src="'+esc(p.img)+'" alt="" style="width:56px;height:42px;object-fit:cover;border-radius:6px;flex:0 0 56px">':'')+'<input type="file" accept="image/*" data-up="'+i+'"></div>';
     h+='<div class="mu" data-fp="'+i+'" style="margin-top:6px">'+fp(p)+'</div>';
     h+='<div class="row"><div><div class="mu">Lowest final price ₹</div><input data-f="lf" data-i="'+i+'" type="number" placeholder="Lowest final price" value="'+esc(lowest(p))+'"></div></div>';
@@ -480,6 +505,7 @@ $('#set').addEventListener('input',e=>{
   else if(f==='care')DR.care=t.value;
   else if(f==='upi')DR.upiId=t.value;
   else if(f==='notes')DR.notes=t.value;
+  else if(f==='cat')DR.products[i].catId=t.value;
   else if(f==='n')DR.products[i].name=t.value;
   else if(f==='pr')DR.products[i].price=parseFloat(t.value)||0;
   else if(f==='tm')DR.products[i].tiers[j].min=parseInt(t.value,10)||0;
@@ -525,6 +551,58 @@ $('#set').addEventListener('click',async e=>{
 });
 
 function uid6(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function uid6cat(){return 'cat'+Math.random().toString(36).slice(2,7)}
+function drawCategories(){
+  const cats=DR.categories||[];
+  var h='<h3 style="margin:0 0 8px">📂 Categories</h3>';
+  h+='<div class="mu" style="margin-bottom:10px">Add categories here. Then assign products to categories in the Settings tab.</div>';
+  if(cats.length){
+    h+='<table><tr><th>Category Name</th><th></th></tr>'+
+      cats.map((c,i)=>'<tr>'+
+        '<td><input style="padding:6px 10px;width:220px" data-ci2="'+i+'" value="'+esc(c.name)+'"></td>'+
+        '<td><button class="btn o" style="padding:4px 8px;font-size:12px;color:var(--er)" data-cx2="'+i+'">✕ Delete</button></td>'+
+      '</tr>').join('')+'</table>';
+  } else {
+    h+='<div class="mu" style="margin:10px 0">No categories yet. Add one below.</div>';
+  }
+  h+='<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">'+
+     '<input id="newCatIn" placeholder="Category name e.g. Vegetables, Fruits" style="flex:1;min-width:180px;padding:9px 12px">'+
+     '<button class="btn o" id="addCat">➕ Add category</button>'+
+     '<button class="btn" id="saveCat">💾 Save categories</button>'+
+     '</div><div class="mu" id="catAm" style="margin-top:6px"></div>';
+  $('#cat').innerHTML=h;
+
+  $('#cat').querySelectorAll('input[data-ci2]').forEach(el=>{
+    el.addEventListener('input',()=>{DR.categories[el.dataset.ci2].name=el.value;});
+  });
+  $('#cat').querySelectorAll('button[data-cx2]').forEach(btn=>{
+    btn.onclick=()=>{
+      const id=DR.categories[+btn.dataset.cx2].id;
+      DR.categories.splice(+btn.dataset.cx2,1);
+      // clear catId on products that used this category
+      DR.products.forEach(p=>{if(p.catId===id)p.catId=''});
+      drawCategories();drawSet();
+    };
+  });
+  document.getElementById('addCat').onclick=()=>{
+    const inp=document.getElementById('newCatIn');
+    const val=inp.value.trim();
+    if(!val){inp.style.borderColor='var(--er)';inp.focus();return}
+    inp.style.borderColor='';inp.value='';
+    DR.categories.push({id:uid6cat(),name:val});
+    drawCategories();
+  };
+  document.getElementById('saveCat').onclick=async()=>{
+    const am=document.getElementById('catAm');am.textContent='Saving…';
+    try{
+      await run('adminSaveCategories',TK,DR.categories);
+      // also save products to persist catId assignments
+      await run('adminSave',TK,DR);
+      am.textContent='✅ Categories saved!';
+    }catch(e){am.textContent='❌ '+(e.message||e);}
+  };
+}
+
 function drawCoupons(){
   var c=DR.coupons||[];
   var h='<h3 style="margin:0 0 8px">🎟️ Coupon Codes</h3>';
@@ -588,6 +666,7 @@ function drawCoupons(){
 
 function drawRest(){
   const T=D.totals,P=D.products;let sq=0,sa=0;
+  drawCategories();
   drawCoupons();
   $('#sum').innerHTML='<h3 style="margin:0 0 8px">Summary</h3>'+(P.length?
     '<table><tr><th>Product</th><th>Base price</th><th>Total qty</th><th>Customers</th><th>Final price/pc</th><th>Amount</th><th>Next tier</th></tr>'+
