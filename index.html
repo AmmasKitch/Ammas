@@ -103,7 +103,7 @@ td.w2{white-space:normal;min-width:180px;max-width:260px}
   <div id="err" style="color:var(--er);font-size:13px;min-height:18px;margin-top:8px"></div>
   <button class="btn" id="go" style="width:100%;margin-top:12px">Continue</button>
   <button class="btn o" data-back style="width:100%;margin-top:8px">← Back</button>
-  <div class="mu" style="margin-top:16px">📞 Customer care: <a class="care" href="tel:9597086882" style="color:inherit;font-weight:700">9597086882</a></div>
+  <div class="mu" style="margin-top:16px">📞 Customer care: <a class="care" href="tel:8754312208" style="color:inherit;font-weight:700">8754312208</a></div>
 </div>
 
 <!-- CUSTOMER APP -->
@@ -128,7 +128,7 @@ td.w2{white-space:normal;min-width:180px;max-width:260px}
   <div id="ad2" class="cd" style="margin-top:14px"></div>
   <div id="paySection"></div>
   <div id="notesDiv" class="notes" hidden></div>
-  <div class="mu" style="text-align:center;margin:18px 0 8px;font-size:15px">📞 Customer care: <a class="care" href="tel:9597086882" style="color:inherit;font-weight:700">9597086882</a></div>
+  <div class="mu" style="text-align:center;margin:18px 0 8px;font-size:15px">📞 Customer care: <a class="care" href="tel:8754312208" style="color:inherit;font-weight:700">8754312208</a></div>
 </div>
 
 <!-- ADMIN LOGIN -->
@@ -207,7 +207,7 @@ function brand(logo,nm){
   });
   document.title=BRAND;
 }
-function setCare(n){n=String(n||'9597086882').trim();document.querySelectorAll('a.care').forEach(a=>{a.textContent=n;a.href='tel:'+n.replace(/[^\d+]/g,'')})}
+function setCare(n){n=String(n||'8754312208').trim();document.querySelectorAll('a.care').forEach(a=>{a.textContent=n;a.href='tel:'+n.replace(/[^\d+]/g,'')})}
 function setTagline(t){document.querySelectorAll('.tgl').forEach(el=>{el.textContent=t||'';el.hidden=!t})}
 function setNotes(n){const el=$('#notesDiv');if(!el)return;el.innerHTML=n?('<h4>📋 Notes &amp; Instructions</h4>'+esc(n)):'';el.hidden=!n}
 
@@ -471,7 +471,7 @@ function drawSet(){
   h+='<div class="row"><div><div class="mu">Delivery Charges (₹) — added to Total Value</div><input data-f="dc" type="number" min="0" placeholder="0" value="'+esc(DR.deliveryCharge||0)+'"></div></div>';
   h+='<div class="row"><div><div class="mu">Brand / App name</div><input data-f="bn" placeholder="Zero Food waste" value="'+esc(DR.brandName||'')+'"></div></div>';
   h+='<div class="row"><div><div class="mu">Tagline (shown to customers in small font)</div><input data-f="tgf" placeholder="Fresh. Local. Zero Waste." value="'+esc(DR.tagline||'')+'"></div></div>';
-  h+='<div class="row"><div><div class="mu">Customer care number</div><input data-f="care" type="tel" placeholder="9597086882" value="'+esc(DR.care||'')+'"></div><div><div class="mu">UPI ID (customers pay to this)</div><input data-f="upi" placeholder="yourname@upi" value="'+esc(DR.upiId||'')+'"></div></div>';
+  h+='<div class="row"><div><div class="mu">Customer care number</div><input data-f="care" type="tel" placeholder="8754312208" value="'+esc(DR.care||'')+'"></div><div><div class="mu">UPI ID (customers pay to this)</div><input data-f="upi" placeholder="yourname@upi" value="'+esc(DR.upiId||'')+'"></div></div>';
   h+='<div class="row"><div><div class="mu">Notes &amp; Instructions (shown at bottom of customer screen)</div><textarea data-f="notes" style="min-height:90px">'+esc(DR.notes||'')+'</textarea></div></div>';
   h+='<div class="row"><div><div class="mu">Change admin password (leave blank to keep)</div><input type="password" data-f="apw" placeholder="New password"></div><div><div class="mu">Confirm password</div><input type="password" data-f="apw2" placeholder="Re-enter"></div></div>';
   h+='<div class="row"><div><div class="mu">Logo</div><div class="row" style="margin:0">'+(DR.logo?'<img src="'+esc(DR.logo)+'" alt="" style="height:48px;max-width:160px;object-fit:contain;flex:0 0 auto">':'<span class="mu">No logo yet</span>')+'<input type="file" accept="image/*" data-lg="1">'+(DR.logo?'<button class="btn o" style="padding:6px 10px;font-size:13px" data-x="rl">Remove</button>':'')+'</div></div></div>';
