@@ -382,6 +382,7 @@ async function placeOrder(){
   draw();
 }
 $('#pl').onclick=placeOrder;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SH&&ME)run('shop').then(x=>{SH=x;draw()}).catch(()=>{})});
 
 function paintQ(){
   SH.products.forEach(p=>{
@@ -453,6 +454,7 @@ async function load(){
   touched=false;
   $('#ch').hidden=true;$('#lg').hidden=true;$('#aapp').hidden=false;
   brand(D.logo,D.brandName);drawSet();drawRest();
+  if(D.enableSupport!==true)setTimeout(()=>alert('⚠ The deployed backend is OLD, so Disable will not work.\n\nIn Apps Script: Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy. Make sure API_URL in this page is that deployment\'s /exec URL.'),300);
 }
 
 const tiers=p=>(p.tiers||[]).slice().sort((a,b)=>a.min-b.min);
